@@ -1,6 +1,6 @@
 import api from "@/api";
 import { getToken } from "@/utils/authUtils";
-import * as XLSX from "xlsx";
+import * as XLSX from "xlsx-js-style";
 
 export type AttendanceStatus =
   | "PRESENT"
@@ -147,6 +147,14 @@ export const getStudentSummary = (
   };
 };
 
+const attendanceExportLabels: Record<AttendanceStatus, string> = {
+  PRESENT: "P",
+  ABSENT: "A",
+  LEAVE: "L",
+  NOT_MARKED: "NA",
+  CONFLICT: "CONFLICT",
+};
+
 export const exportAttendance = (
   filteredStudents: ManagerAttendanceReportStudent[],
   report: ManagerAttendanceReportResponse
@@ -161,21 +169,42 @@ export const exportAttendance = (
       Name: student.name,
       Floor: student.floor,
       Room: student.roomNumber,
-      Present: summary.present,
-      Absent: summary.absent,
       "On Leave": summary.onLeave,
       "Not Marked": summary.notMarked,
       Conflict: summary.conflict,
     };
 
-    report.dates.forEach((date) => {
-      row[date] = student.attendance[date];
-    });
+    for (const date of report.dates) {
+      const status = student.attendance[date];
+      row[date] = attendanceExportLabels[status] ?? status;
+    }
 
+    row["Total Present"] = summary.present;
+    row["Total Absent"] = summary.absent;
     return row;
   });
 
   const worksheet = XLSX.utils.json_to_sheet(data);
+  const firstDateColumn = 7; // Four student fields and three status totals.
+
+  filteredStudents.forEach((student, index) => {
+    report.dates.forEach((date, dateIndex) => {
+      const status = student.attendance[date];
+      if (status !== "PRESENT" && status !== "ABSENT") return;
+
+      const address = XLSX.utils.encode_cell({
+        r: index + 1,
+        c: firstDateColumn + dateIndex,
+      });
+      worksheet[address].s = {
+        fill: {
+          patternType: "solid",
+          fgColor: { rgb: status === "PRESENT" ? "FFC6EFCE" : "FFFFC7CE" },
+        },
+      };
+    });
+  });
+
   const workbook = XLSX.utils.book_new();
 
   XLSX.utils.book_append_sheet(workbook, worksheet, "Attendance");
