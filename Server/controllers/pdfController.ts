@@ -29,11 +29,12 @@ export async function generateFeeReceiptController(
     const admission_id = Number(req.params.admissionId);
 
     const admission = await getAdmissionByAdmissionId(Number(admission_id))
-    const feePayment = await getFeePaymentById(Number(feePayment_id))
     const student = await findStudentByRollNo(admission[0].roll_number)
     const session = await getAdmissionSessionIdByAcademicYear(admission[0].academicYear)
     let billId;
+    let feePayment;
     if(feePayment_id){
+        feePayment = await getFeePaymentById(Number(feePayment_id))
         billId = await getOrCreateBillIdByFeePaymentId(feePayment[0].roll_number, session[0].id, feePayment_id)
     }
     else{
@@ -42,7 +43,7 @@ export async function generateFeeReceiptController(
 
     // console.log(billId, student,addmission)
     let templateData;
-    if(feePayment_id){
+    if(feePayment_id && feePayment){
         templateData = buildFeeReceiptData(feePayment[0], student[0], billId)
     }
     else{
