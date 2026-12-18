@@ -15,6 +15,7 @@ import {
     buildRoomAllotmentFormData,
 } from "../services/studentFormsService";
 import { getAdmissionSessionIdByAcademicYear } from "../services/admissionSessionServices";
+import { getFeePaymentById } from "../services/feePaymentServices";
 
 export async function generateFeeReceiptController(
     req : AuthRequest,
@@ -28,18 +29,25 @@ export async function generateFeeReceiptController(
     const admission_id = Number(req.params.admissionId);
 
     const admission = await getAdmissionByAdmissionId(Number(admission_id))
+    const feePayment = await getFeePaymentById(Number(feePayment_id))
     const student = await findStudentByRollNo(admission[0].roll_number)
     const session = await getAdmissionSessionIdByAcademicYear(admission[0].academicYear)
     let billId;
     if(feePayment_id){
-        billId = await getOrCreateBillIdByFeePaymentId(admission[0].roll_number, session[0].id, feePayment_id)
+        billId = await getOrCreateBillIdByFeePaymentId(feePayment[0].roll_number, session[0].id, feePayment_id)
     }
     else{
         billId = await getOrCreateBillIdByAdmissionId(admission[0].roll_number, session[0].id, admission_id)
     }
 
     // console.log(billId, student,addmission)
-    const templateData = buildFeeReceiptData(admission[0], student[0], billId)
+    let templateData;
+    if(feePayment_id){
+        templateData = buildFeeReceiptData(feePayment[0], student[0], billId)
+    }
+    else{
+        templateData = buildFeeReceiptData(admission[0], student[0], billId)
+    }
     const html = fillHtmlTemplate("fee-receipt", templateData)
     
     const pdfBuffer = await generatePdfFromHtml(html)

@@ -37,6 +37,14 @@ export async function getLatestAdmissionByRollNumber(rollNo: string) {
     return result[0];
 }
 
+export async function getFeePaymentById(id: number) {
+    const result = await db
+        .select()
+        .from(feePayment)
+        .where(eq(feePayment.id, id))
+    return result;
+}
+
 export async function getLatestAdmissionForAcademicYear(roll_number:string, academicYear : string) {
   const result = await db
         .select()
